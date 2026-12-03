@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="inventory-manager.vcxproj" />
+  <Project Path="inventory-manager.vcxproj" Id="13273ac9-16e6-43df-a2cb-9414919e142a" />
 </Solution>

@@ -1,5 +1,7 @@
 #include "console.h"
 
+#include <algorithm>
+#include <cctype>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -17,6 +19,12 @@ constexpr std::size_t MaxNameLength = 15;
 
 void addItem(std::vector<Item>& items);
 
+void findItem(const std::vector<Item>& items);
+void removeItem(std::vector<Item>& items);
+void removeWorthlessItems(std::vector<Item>& items);
+int findItemIndex(const std::vector<Item>& items, const std::string& name);
+bool equalsIgnoreCase(const std::string& a, const std::string& b);
+
 void printInventory(const std::vector<Item>& items);
 double totalWeight(const std::vector<Item>& items);
 int totalValue(const std::vector<Item>& items);
@@ -29,7 +37,9 @@ int main()
 		{ "Iron Sword", 1, 4.0, 150 },
 		{ "Arrow", 40, 0.05, 1 },
 		{ "Leather Armor", 1, 6.5, 90 },
-		{ "Shield", 1, 10.0, 180 }
+		{ "Shield", 1, 10.0, 180 },
+		{ "Rusty Nail", 5, 0.01, 0 },
+		{ "Pebble", 3, 0.1, 0 }
 	};
 
 	bool running = true;
@@ -39,8 +49,11 @@ int main()
 		std::cout << "\n=== Inventory Manager ===\n"
 			<< "1. Show inventory\n"
 			<< "2. Add item\n"
+			<< "3. Find item\n"
+			<< "4. Remove item\n"
+			<< "5. Remove worthless items\n"
 			<< "0. Quit\n";
-		const int choice = console::readInt("> ", 0, 2);
+		const int choice = console::readInt("> ", 0, 5);
 		switch (choice)
 		{
 		case 1:
@@ -48,6 +61,15 @@ int main()
 			break;
 		case 2:
 			addItem(inventory);
+			break;
+		case 3:
+			findItem(inventory);
+			break;
+		case 4: 
+			removeItem(inventory);
+			break;
+		case 5:
+			removeWorthlessItems(inventory);
 			break;
 		case 0:
 			running = false;
@@ -149,4 +171,84 @@ void addItem(std::vector<Item>& items)
 
 	items.push_back(item);
 	std::cout << "Added " << item.quantity << " x " << item.name << ".\n";
+}
+
+bool equalsIgnoreCase(const std::string& a, const std::string& b)
+{
+	if (a.size() != b.size())
+	{
+		return false;
+	}
+	for (std::size_t i = 0; i < a.size(); ++i)
+	{
+		if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i])))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+int findItemIndex(const std::vector<Item>& items, const std::string& name)
+{
+	const auto it = std::find_if(items.begin(), items.end(),
+        [&name](const Item& item) { return equalsIgnoreCase(item.name, name); });
+
+	if (it == items.end())
+	{
+		return -1;
+	}
+	return static_cast<int>(it - items.begin());
+}
+
+void findItem(const std::vector<Item>& items)
+{
+	const std::string name = console::readLine("Name to find: ");
+	const int index = findItemIndex(items, name);
+	if (index == -1)
+	{
+		std::cout << "No item called \"" << name << "\".\n";
+		return;
+	}
+	
+	const Item& item = items[index];
+	std::cout << item.name << ": " << item.quantity << " x " << item.weight << " kg, " << item.value << " gold each\n";
+}
+
+void removeItem(std::vector<Item>& items)
+{
+	if (items.empty())
+	{
+		std::cout << "The inventory is empty.\n";
+		return;
+	}
+
+	const std::string name = console::readLine("Name of the item to remove: ");
+	const int index = findItemIndex(items, name);
+	if (index == -1)
+	{
+		std::cout << "No item called \"" << name << "\".\n";
+		return;
+	}
+
+	Item& item = items[index];
+	const int amount = console::readInt("How many to remove (1-" + std::to_string(item.quantity) + "): ", 1, item.quantity);
+
+	if (amount == item.quantity)
+	{
+		const std::string removedName = item.name;
+		items.erase(items.begin() + index);
+		std::cout << "Removed all " << removedName << ".\n";
+	}
+	else
+	{
+		item.quantity -= amount;
+		std::cout << "Removed " << amount << " x " << item.name << ", " << item.quantity << " left.\n";
+	}
+}
+
+void removeWorthlessItems(std::vector<Item>& items)
+{
+	const auto removed = std::erase_if(items, [](const Item& item) { return item.value == 0; });
+	std::cout << "Removed " << removed << " worthless item type(s).\n";
 }
