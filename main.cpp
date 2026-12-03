@@ -1,3 +1,5 @@
+#include "console.h"
+
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -11,6 +13,10 @@ struct Item
 	int value = 0;
 };
 
+constexpr std::size_t MaxNameLength = 15;
+
+void addItem(std::vector<Item>& items);
+
 void printInventory(const std::vector<Item>& items);
 double totalWeight(const std::vector<Item>& items);
 int totalValue(const std::vector<Item>& items);
@@ -23,20 +29,45 @@ int main()
 		{ "Iron Sword", 1, 4.0, 150 },
 		{ "Arrow", 40, 0.05, 1 },
 		{ "Leather Armor", 1, 6.5, 90 },
-		{ "Shield", 1, 10.0, 180}
+		{ "Shield", 1, 10.0, 180 }
 	};
 
-	printInventory(inventory);
-	const int heaviest = heaviestIndex(inventory);
-	if (heaviest != -1)
+	bool running = true;
+
+	while (running)
 	{
-		std::cout << "\nHeaviest item: " << inventory[heaviest].name << '\n';
+		std::cout << "\n=== Inventory Manager ===\n"
+			<< "1. Show inventory\n"
+			<< "2. Add item\n"
+			<< "0. Quit\n";
+		const int choice = console::readInt("> ", 0, 2);
+		switch (choice)
+		{
+		case 1:
+			printInventory(inventory);
+			break;
+		case 2:
+			addItem(inventory);
+			break;
+		case 0:
+			running = false;
+			break;
+		default:
+			break;
+		}
 	}
+	std::cout << "Bye!\n";
 	return 0;
 }
 
 void printInventory(const std::vector<Item>& items)
 {
+	if (items.empty())
+	{
+		std::cout << "The inventory is empty.\n";
+		return;
+	}
+	
 	std::cout << std::left << std::setw(16) << "Name"
 			  << std::right << std::setw(5) << "Qty"
 			  << std::setw(10) << "Weight"
@@ -57,6 +88,12 @@ void printInventory(const std::vector<Item>& items)
 	std::cout << items.size() << " item types, total weight " << totalWeight(items)
 			  << " kg, total value " << totalValue(items) << " gold\n";
 	std::cout << std::defaultfloat << std::setprecision(6);
+
+	const int heaviest = heaviestIndex(items);
+	if (heaviest != -1)
+	{
+		std::cout << "\nHeaviest item: " << items[heaviest].name << '\n';
+	}
 }
 
 double totalWeight(const std::vector<Item>& items)
@@ -93,4 +130,23 @@ int heaviestIndex(const std::vector<Item>& items)
 		}
 	}
 	return maxIndex;
+}
+
+void addItem(std::vector<Item>& items)
+{
+	Item item;
+	
+	item.name = console::readLine("Name: ");
+	while (item.name.empty() || item.name.size() > MaxNameLength)
+	{
+		std::cout << "The name must be 1 to " << MaxNameLength << " characters.\n";
+		item.name = console::readLine("Name: ");
+	}
+
+	item.quantity = console::readInt("Quantity: ", 1, 9999);
+	item.weight = console::readDouble("Weight per item (kg): ", 0.0, 1000.0);
+	item.value = console::readInt("Value per item (gold): ", 0, 1000000);
+
+	items.push_back(item);
+	std::cout << "Added " << item.quantity << " x " << item.name << ".\n";
 }
