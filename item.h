@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,7 @@ struct Item
 constexpr std::size_t MaxNameLength = 15;
 
 std::string categoryName(Category category);
+std::optional<Category> categoryFromName(const std::string& name);
 bool equalsIgnoreCase(const std::string& a, const std::string& b);
 
 // Helpers that work on any list of items (the whole inventory or a filtered copy).

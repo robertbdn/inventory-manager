@@ -21,6 +21,21 @@ std::string categoryName(Category category)
     return "Unknown";   // only reached if someone forces an invalid value into a Category
 }
 
+std::optional<Category> categoryFromName(const std::string& name)
+{
+    const Category all[] = { Category::Weapon, Category::Armor, Category::Consumable,
+                             Category::Material, Category::Misc };
+    for (const Category category : all)
+    {
+        if (categoryName(category) == name)
+        {
+            return category;
+        }
+    }
+    return std::nullopt;
+}
+
+
 // True if a and b contain the same letters, ignoring upper/lower case ("arrow" == "Arrow").
 bool equalsIgnoreCase(const std::string& a, const std::string& b)
 {

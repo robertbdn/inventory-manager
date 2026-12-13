@@ -1,7 +1,9 @@
 #include "console.h"
 #include "inventory.h"
 #include "item.h"
+#include "storage.h"
 
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -18,20 +20,16 @@ void sortInventory(Inventory& inventory);
 void filterByCategory(const Inventory& inventory);
 Category readCategory();
 void reportAdd(Inventory::AddResult result, const Item& item);
+void loadOrCreate(Inventory& inventory);
+void saveAndReport(const Inventory& inventory);
+
+const std::string SaveFile = "inventory.txt";
 
 int main()
 {
     Inventory inventory(50.0);   // the player can carry at most 50 kg
 
-    // Starting items go through add(), so they follow the same rules as everything else.
-    inventory.add({ "Health Potion", 3, 0.5, 25, Category::Consumable });
-    inventory.add({ "Iron Sword", 1, 4.0, 150, Category::Weapon });
-    inventory.add({ "Arrow", 40, 0.05, 1, Category::Weapon });
-    inventory.add({ "Leather Armor", 1, 6.5, 90, Category::Armor });
-    inventory.add({ "Shield", 1, 10.0, 180, Category::Armor });
-    inventory.add({ "Rusty Nail", 5, 0.01, 0, Category::Material });
-    inventory.add({ "Pebble", 3, 0.1, 0, Category::Misc });
-    inventory.add({ "Apple", 2, 0.2, 2, Category::Consumable });
+    loadOrCreate(inventory);
 
     bool running = true;
     while (running)
@@ -44,9 +42,10 @@ int main()
             << "5. Remove worthless items\n"
             << "6. Sort inventory\n"
             << "7. Filter by category\n"
+            << "8. Save\n"
             << "0. Quit\n";
 
-        const int choice = console::readInt("> ", 0, 7);
+        const int choice = console::readInt("> ", 0, 8);
         switch (choice)
         {
         case 1:
@@ -70,7 +69,11 @@ int main()
         case 7:
             filterByCategory(inventory);
             break;
+        case 8:
+            saveAndReport(inventory);
+            break;
         case 0:
+            saveAndReport(inventory);   // auto-save on quit
             running = false;
             break;
         default:
@@ -128,9 +131,9 @@ void addItem(Inventory& inventory)
     Item item;
 
     item.name = console::readLine("Name: ");
-    while (item.name.empty() || item.name.size() > MaxNameLength)
+    while (item.name.empty() || item.name.size() > MaxNameLength || item.name.find('|') != std::string::npos)
     {
-        std::cout << "The name must be 1 to " << MaxNameLength << " characters.\n";
+        std::cout << "The name must be 1 to " << MaxNameLength << " characters, without '|'.\n";
         item.name = console::readLine("Name: ");
     }
 
@@ -234,4 +237,49 @@ Category readCategory()
     std::cout << "Categories: 0 Weapon, 1 Armor, 2 Consumable, 3 Material, 4 Misc\n";
     const int number = console::readInt("Category: ", 0, 4);
     return static_cast<Category>(number);
+}
+
+// Loads the save file; on the very first run (no file yet) creates the starting items instead.
+void loadOrCreate(Inventory& inventory)
+{
+    const storage::LoadReport report = storage::loadInventory(inventory, SaveFile);
+
+    switch (report.status)
+    {
+    case storage::LoadStatus::Ok:
+        std::cout << "Loaded " << report.loaded << " line(s) from " << SaveFile << ".\n";
+        for (const int line : report.skippedLines)
+        {
+            std::cout << "Warning: skipped line " << line << " (corrupted or over the weight limit).\n";
+        }
+        break;
+    case storage::LoadStatus::NoFile:
+        std::cout << "No save file yet, starting with default items.\n";
+        inventory.add({ "Health Potion", 3, 0.5, 25, Category::Consumable });
+        inventory.add({ "Iron Sword", 1, 4.0, 150, Category::Weapon });
+        inventory.add({ "Arrow", 40, 0.05, 1, Category::Weapon });
+        inventory.add({ "Leather Armor", 1, 6.5, 90, Category::Armor });
+        inventory.add({ "Shield", 1, 10.0, 180, Category::Armor });
+        inventory.add({ "Rusty Nail", 5, 0.01, 0, Category::Material });
+        inventory.add({ "Pebble", 3, 0.1, 0, Category::Misc });
+        inventory.add({ "Apple", 2, 0.2, 2, Category::Consumable });
+        break;
+    case storage::LoadStatus::BadHeader:
+        // Don't overwrite a file we don't understand: it may be someone's real data.
+        std::cout << SaveFile << " is not a valid save file. Fix or delete it, then restart.\n";
+        std::exit(1);
+    }
+}
+
+// Saves and tells the user whether it worked.
+void saveAndReport(const Inventory& inventory)
+{
+    if (storage::saveInventory(inventory, SaveFile))
+    {
+        std::cout << "Saved to " << SaveFile << ".\n";
+    }
+    else
+    {
+        std::cout << "Could not save to " << SaveFile << "!\n";
+    }
 }
