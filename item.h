@@ -33,5 +33,5 @@ bool equalsIgnoreCase(const std::string& a, const std::string& b);
 
 // Helpers that work on any list of items (the whole inventory or a filtered copy).
 double totalWeight(const std::vector<Item>& items);
-int totalValue(const std::vector<Item>& items);
+long long totalValue(const std::vector<Item>& items);
 int heaviestIndex(const std::vector<Item>& items);   // -1 if the list is empty

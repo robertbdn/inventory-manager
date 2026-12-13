@@ -66,12 +66,12 @@ double totalWeight(const std::vector<Item>& items)
 }
 
 // Sum of value x quantity for every item.
-int totalValue(const std::vector<Item>& items)
+long long totalValue(const std::vector<Item>& items)
 {
-    int total = 0;
+    long long total = 0;
     for (const Item& item : items)
     {
-        total += item.value * item.quantity;
+        total += static_cast<long long>(item.value) * item.quantity;
     }
     return total;
 }

@@ -118,7 +118,7 @@ double Inventory::totalWeight() const
     return ::totalWeight(mItems);   // :: = the GLOBAL totalWeight from item.h, not this member function
 }
 
-int Inventory::totalValue() const
+long long Inventory::totalValue() const
 {
     return ::totalValue(mItems);
 }

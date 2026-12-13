@@ -41,7 +41,7 @@ public:   // everything below can be used by any code
     const std::vector<Item>& items() const;
 
     double totalWeight() const;
-    int totalValue() const;
+    long long totalValue() const;
     double maxWeight() const;
 
 private:  // everything below is visible ONLY inside Inventory's own functions
